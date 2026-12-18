@@ -1,0 +1,13 @@
+{
+  "name": "villaforge-villa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Autonomous, sequential project completion runtime for VillaForge villas",
+  "scripts": {
+    "start": "node src/villa-completion/server.mjs",
+    "test": "node --test tests/villa-completion.test.mjs",
+    "check": "node --check src/villa-completion/server.mjs && node --check src/villa-completion/agent.mjs && node --check src/villa-completion/security.mjs && node --check src/villa-completion/store.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

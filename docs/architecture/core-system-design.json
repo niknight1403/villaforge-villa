@@ -1,34 +1,60 @@
 {
-  "system": "My Private AI Girl (Revenue OS Module)",
-  "version": "1.0.0",
+  "system": "VillaForge Villa Project Completion Runtime",
+  "version": "2.0.0",
   "components": {
-    "market_scanner": {
-      "responsibility": "Autonomous trend analysis and data scraping",
-      "interface": "async scan(niche: string): Promise<TrendData>"
+    "project_factory": {
+      "responsibility": "Creates an isolated workspace and durable project record for every new villa project.",
+      "interface": "POST /api/projects { name, objective }"
     },
-    "profitability_engine": {
-      "responsibility": "Margin calculation and viability filtering",
-      "interface": "validate(product: Product): boolean"
+    "sequential_completion_engine": {
+      "responsibility": "Plans a bounded project, executes tasks one at a time, retries a failed task once, persists progress and resumes after restart.",
+      "interface": "createPlan(project), executeTask(project, task), verifyProject(project)"
     },
-    "integration_hub": {
-      "responsibility": "JSON payload generation and API synchronization",
-      "interface": "push(payload: ProductPayload): Promise<void>"
+    "sandboxed_project_tools": {
+      "responsibility": "Expose only bounded project file operations and narrowly allowlisted checks; deny secrets, Git metadata, symlinks and path traversal.",
+      "interface": "list_files(), read_file(path), write_file(path, content), install_dependencies(), run_check(test|build)"
+    },
+    "acceptance_gate": {
+      "responsibility": "Require all planned tasks to complete and a passing project test check before marking a project completed.",
+      "interface": "verifyProject(project)"
+    },
+    "durable_store": {
+      "responsibility": "Atomically persists project state and task results for status inspection and recovery.",
+      "interface": "ProjectStore.create(), get(), list(), save()"
+    },
+    "model_provider": {
+      "responsibility": "Calls a configured OpenAI-compatible chat-completions endpoint; credentials are environment-only.",
+      "interface": "VILLA_LLM_BASE_URL, VILLA_LLM_API_KEY, VILLA_LLM_MODEL"
     }
   },
   "data_model": {
-    "product": {
+    "project": {
+      "id": "UUID",
+      "name": "string",
+      "objective": "string",
+      "status": "queued | planning | running | verifying | completed | blocked",
+      "tasks": "ordered array of task records",
+      "verification": "test/build results"
+    },
+    "task": {
       "id": "string",
       "title": "string",
-      "margin": "number",
-      "status": "'draft' | 'validated' | 'pushed'"
+      "description": "string",
+      "acceptanceCriteria": "string",
+      "status": "pending | running | completed | blocked",
+      "attempts": "integer"
     }
   },
   "deployment": {
-    "environment": "Node.js/TypeScript runtime",
-    "persistence": "Local JSON-store (data/inventory.json)"
+    "environment": "Node.js 20+; no runtime npm dependencies",
+    "command": "npm start",
+    "defaultHost": "127.0.0.1",
+    "persistence": "Local JSON records and one workspace directory per project"
   },
   "failure_modes": {
-    "api_timeout": "Retry with exponential backoff",
-    "data_inconsistency": "Log error and skip current iteration"
+    "model_or_network_error": "Persist blocked state, retain completed tasks and allow explicit resume.",
+    "task_failure": "Retry once, then block and preserve the error and state.",
+      "responsibility": "Return interrupted work to queued/pending state and resume automatically on server start.",
+    "acceptance_failure": "Do not mark project complete; expose failed checks in status."
   }
 }
